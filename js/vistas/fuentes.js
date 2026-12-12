@@ -15,7 +15,9 @@ let pestana = "lista";
 let filtro = "todas";
 let ecoResultados = null;
 
-const propuestas = (r) => Object.entries(r.propuesto || {}).filter(([, v]) => String(v ?? "").trim());
+// Lo que propone Claude queda escrito en la matriz y marcado en `propuesto` ({ campo: "claude" }) hasta que lo revises
+// (el mismo formato que usa la Biblioteca). → [[campo, valor]]
+const propuestas = (r) => Object.keys(r.propuesto || {}).filter((k) => r.propuesto[k]).map((k) => [k, (r.matriz || {})[k] ?? ""]).filter(([, v]) => String(v ?? "").trim());
 
 function tarjeta(r) {
   const m = r.matriz || {};
@@ -50,7 +52,7 @@ function tablaMatriz(refs) {
     <tbody>${ordenarAPA(refs).map((r) => {
       const m = r.matriz || {};
       return `<tr><th class="fija">${escapar(citaParentetica([{ ref: r }]).replace(/^\(|\)$/g, ""))}<small>${escapar(r.titulo.length > 70 ? r.titulo.slice(0, 70) + "…" : r.titulo)}</small></th>
-        ${cols.map(([k]) => { const v = k === "relevancia" ? (m[k] && m[k] !== "0" ? RELEVANCIA[m[k]] : "") : m[k]; const pv = (r.propuesto || {})[k]; return `<td class="${!v && pv ? "propuesto" : ""}">${escapar(v || (pv ? `${k === "relevancia" ? RELEVANCIA[pv] || pv : pv} (propuesto)` : ""))}</td>`; }).join("")}</tr>`;
+        ${cols.map(([k]) => { const v = k === "relevancia" ? (m[k] && m[k] !== "0" ? RELEVANCIA[m[k]] : "") : m[k]; const pv = (r.propuesto || {})[k] && v; return `<td class="${pv ? "propuesto" : ""}">${escapar(v ? `${v}${pv ? " (propuesto)" : ""}` : "")}</td>`; }).join("")}</tr>`;
     }).join("")}</tbody></table></div>
     <p class="ayuda-chica">Para editarla, ábrela en tu Biblioteca → Referencias → Matriz. Lo que dice «(propuesto)» lo sugirió Claude y aún no lo aceptas.</p>`;
 }
@@ -153,7 +155,7 @@ export function iniciarFuentes() {
         pintarFuentes();
       } else if (a === "aceptar" || a === "rechazar") {
         const nueva = { ...r, matriz: { ...(r.matriz || {}) }, propuesto: {} };
-        if (a === "aceptar") for (const [k, v] of propuestas(r)) nueva.matriz[k] = v;
+        if (a === "rechazar") for (const [k] of propuestas(r)) delete nueva.matriz[k];
         const res = await guardarRefEnBiblioteca(nueva);
         toast(a === "aceptar" ? `Matriz actualizada${res.subido ? "" : " en este dispositivo"}` : "Propuesta descartada");
         pintarFuentes();
