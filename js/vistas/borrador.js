@@ -29,7 +29,7 @@ export function irASeccion(id) {
 function barra(n, meta) {
   if (!meta) return "";
   const x = Math.min(1, n / meta);
-  return `<span class="barra-avance mini-barra"><span style="width:${Math.round(x * 100)}%"></span></span>`;
+  return `<span class="barra-avance mini-barra"><span class="mv-llena" style="width:${Math.round(x * 100)}%"></span></span>`;
 }
 
 function listaSecciones(p, s) {
@@ -77,6 +77,7 @@ export function pintarBorrador() {
   const total = ss.reduce((n, x) => n + palabras(x.md), 0);
   const meta = ss.reduce((n, x) => n + (Number(x.meta) || 0), 0);
   el.innerHTML = `
+    ${s && previa !== "no" ? `<div class="mv-progreso" aria-hidden="true"></div>` : ""}
     <div class="cabeza">
       <h1>Borrador</h1>
       <span class="contador" id="total-palabras">${total.toLocaleString("es-CO")}${meta ? ` de ${meta.toLocaleString("es-CO")}` : ""} palabras</span>
@@ -135,11 +136,15 @@ function pieEditor(s) {
 function vistaPrevia(p, s) {
   const ss = previa === "todo" ? seccionesDe(p) : [s];
   const b = armarBorrador(ss, estado.refs);
-  const cuerpo = b.secciones.map((x) => `${previa === "todo" ? `<h2>${escapar(x.titulo)}</h2>` : ""}${marcadoHTML(x.md) || `<p class="vacio">Sección vacía.</p>`}`).join("");
+  const cuerpo = b.secciones.map((x, i) => `${previa === "todo" ? `<h2 id="previa-${i}">${escapar(x.titulo)}</h2>` : ""}${marcadoHTML(x.md) || `<p class="vacio">Sección vacía.</p>`}`).join("");
   const refs = b.referencias.length
-    ? `<h2 class="refs-titulo">Referencias</h2>${b.referencias.map(({ partes }) => `<p class="ref-apa">${partes.map((x) => (x.i ? `<i>${escapar(x.t)}</i>` : escapar(x.t))).join("")}</p>`).join("")}`
+    ? `<h2 class="refs-titulo" id="previa-refs">Referencias</h2>${b.referencias.map(({ partes }) => `<p class="ref-apa">${partes.map((x) => (x.i ? `<i>${escapar(x.t)}</i>` : escapar(x.t))).join("")}</p>`).join("")}`
     : "";
-  return `<div class="papel">${previa === "todo" ? `<h1 class="papel-titulo">${escapar(p.titulo)}</h1>` : ""}${cuerpo}${refs}</div>`;
+  // En «Ver todo», un índice que marca solo la sección que estás leyendo (y lleva a cualquiera).
+  const indice = previa === "todo" && b.secciones.length > 1
+    ? `<nav class="mv-indice indice-previa" aria-label="Índice del borrador">${b.secciones.map((x, i) => `<a href="#previa-${i}">${escapar(x.titulo || "Sin título")}</a>`).join("")}${refs ? `<a href="#previa-refs">Referencias</a>` : ""}</nav>`
+    : "";
+  return `${indice}<div class="papel">${previa === "todo" ? `<h1 class="papel-titulo">${escapar(p.titulo)}</h1>` : ""}${cuerpo}${refs}</div>`;
 }
 
 function guardarEditor() {
@@ -192,7 +197,7 @@ function pintarCitar() {
   const base = alcance === "proyecto" ? fuentesDe(proyectoActivo()) : estado.refs;
   const q = plano2(f.q.value);
   const lista = ordenarAPA(base).filter((r) => !q || q.split(" ").every((w) => plano2(`${r.clave} ${apaTexto(r)}`).includes(w))).slice(0, 60);
-  $("#citar-lista").innerHTML = lista.length ? lista.map((r) => `<button type="button" class="candidato" data-citar="${escapar(r.id)}" aria-pressed="${elegidas.includes(r.id)}">
+  $("#citar-lista").innerHTML = lista.length ? lista.map((r) => `<button type="button" class="candidato mv-vivo" data-citar="${escapar(r.id)}" aria-pressed="${elegidas.includes(r.id)}">
       <span>${escapar(citaParentetica([{ ref: r }]))} <code class="clave">@${escapar(r.clave)}</code></span><small>${escapar(r.titulo)}</small></button>`).join("")
     : `<p class="vacio">${estado.biblioteca.estado === "sin-app" ? "Abre tu Biblioteca una vez en este dispositivo para ver tus referencias." : base.length ? "Nada con esa búsqueda." : alcance === "proyecto" ? "Este proyecto aún no tiene fuentes. Mira en «Todas tus referencias»." : "Tu Biblioteca aún no tiene referencias."}</p>`;
   const refs = elegidas.map((id) => estado.refs.find((r) => r.id === id)).filter(Boolean);
@@ -289,6 +294,15 @@ export function iniciarBorrador() {
     const pv = e.target.closest("[data-previa]");
     const ex = e.target.closest("[data-exportar]");
     const co = e.target.closest("[data-coment]");
+    const ind = e.target.closest(".indice-previa a");
+    if (ind) {
+      // Va a la sección sin cambiar la dirección (#borrador), que la app usa para saber la pestaña.
+      e.preventDefault();
+      const destino = document.getElementById(ind.getAttribute("href").slice(1));
+      const suave = document.documentElement.dataset.movimiento === "completo";
+      destino?.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+      return;
+    }
     if (ir) { clearTimeout(espera); if ($("#editor")) guardarEditor(); irASeccion(ir.dataset.secIr); }
     else if (mov) {
       const ss = seccionesDe(p);

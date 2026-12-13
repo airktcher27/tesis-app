@@ -1,7 +1,10 @@
 // Permite abrir la app sin internet. Siempre intenta traer la versión nueva primero.
-const CACHE = "tesis-v0.1.0";
+const CACHE = "tesis-v0.2.0";
 const ARCHIVOS = [
   "./", "index.html", "css/temas.css", "css/estilos.css", "css/gatitos.css",
+  "css/fuentes-sobrio.css", "css/movimiento.css", "js/apariencia.js", "js/movimiento.js",
+  "fuentes/plus-jakarta-sans-latin-wght-normal.woff2", "fuentes/plus-jakarta-sans-latin-wght-italic.woff2",
+  "fuentes/plus-jakarta-sans-latin-ext-wght-normal.woff2", "fuentes/plus-jakarta-sans-latin-ext-wght-italic.woff2",
   "js/app.js", "js/nucleo.js", "js/registros.js", "js/tesis.js", "js/marcado.js", "js/biblio.js",
   "js/vistas/idea.js", "js/vistas/buscar.js", "js/vistas/fuentes.js", "js/vistas/borrador.js", "js/vistas/revision.js", "js/vistas/proyectos.js", "js/vistas/claude.js",
   "js/referencias.js", "js/academico.js", "js/oficina.js", "js/zip.js", "js/otras-apps.js", "js/eco.js",

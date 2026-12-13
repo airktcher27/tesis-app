@@ -20,26 +20,32 @@
         panel: "family=Space+Grotesk:wght@400;500;600;700&family=DotGothic16",
         gatitos: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800",
         tinta: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800",
+        sobrio: "", // Sobrio trae su letra dentro de la app (css/fuentes-sobrio.css)
       };
       const a = JSON.parse(localStorage.getItem("tesis:apariencia") || "{}");
       const raiz = document.documentElement;
       const pedido = a.estilo || localStorage.getItem("apps:estilo");
-      const estilo = FUENTES[pedido] ? pedido : "sereno";
+      const estilo = Object.prototype.hasOwnProperty.call(FUENTES, pedido) ? pedido : "sereno";
       const modo = a.tema === "claro" || a.tema === "oscuro" || a.tema === "negro" ? a.tema
         : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
       raiz.dataset.estilo = estilo;
       raiz.dataset.modo = modo;
       raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-      document.getElementById("fuentes-estilo").href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      const enlace = document.getElementById("fuentes-estilo");
+      if (FUENTES[estilo]) enlace.href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap"; else enlace.removeAttribute("href");
       if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
     } catch {}
   </script>
-  <link rel="stylesheet" href="css/temas.css?v=0.1.0">
-  <link rel="stylesheet" href="css/estilos.css?v=0.1.0">
-  <link rel="stylesheet" href="css/gatitos.css?v=0.1.0">
+  <script src="js/apariencia.js?v=0.2.0"></script>
+  <link rel="stylesheet" href="css/temas.css?v=0.2.0">
+  <link rel="stylesheet" href="css/fuentes-sobrio.css?v=0.2.0">
+  <link rel="stylesheet" href="css/movimiento.css?v=0.2.0">
+  <link rel="stylesheet" href="css/estilos.css?v=0.2.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.2.0">
+  <script src="js/movimiento.js?v=0.2.0" defer></script>
 </head>
 <body>
-  <header class="barra">
+  <header class="barra mv-vt-cabecera">
     <div class="marca">
       <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
       <span class="marca-texto">Tesis</span>
@@ -54,7 +60,7 @@
     </nav>
     <div class="espaciador"></div>
     <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
-      <span class="punto"></span><span class="texto">Sin conectar</span>
+      <span class="punto"></span><svg class="check-sync" viewBox="0 0 24 24" aria-hidden="true"><path class="mv-trazo" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="texto">Sin conectar</span>
     </button>
     <button id="boton-ajustes" class="boton boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
   </header>
@@ -68,7 +74,7 @@
     <section id="vista-revision" class="vista oculto"></section>
   </main>
 
-  <nav class="barra-inferior barra-cinco" aria-label="Secciones">
+  <nav class="barra-inferior barra-cinco mv-vt-barra" aria-label="Secciones">
     <a href="#idea" data-vista="idea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Idea</span></a>
     <a href="#buscar" data-vista="buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Buscar</span></a>
     <a href="#fuentes" data-vista="fuentes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.2 5.3l3.8-1 3.6 14.5-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Fuentes</span></a>
@@ -77,7 +83,7 @@
   </nav>
 
   <!-- Proyectos -->
-  <dialog id="dialogo-proyectos">
+  <dialog id="dialogo-proyectos" class="mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2>Tus proyectos</h2>
       <div id="lista-proyectos" class="lista-proyectos"></div>
@@ -97,7 +103,7 @@
   </dialog>
 
   <!-- Citar -->
-  <dialog id="dialogo-citar" class="dialogo-ancho">
+  <dialog id="dialogo-citar" class="dialogo-ancho mv-dialogo">
     <form method="dialog" id="form-citar">
       <div class="dialogo-cuerpo">
         <h2>Citar</h2>
@@ -124,7 +130,7 @@
   </dialog>
 
   <!-- Pedírselo a Claude -->
-  <dialog id="dialogo-claude" class="dialogo-ancho">
+  <dialog id="dialogo-claude" class="dialogo-ancho mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2 id="claude-titulo">Pedírselo a Claude</h2>
       <p class="info-sync" id="claude-texto"></p>
@@ -138,7 +144,7 @@
   </dialog>
 
   <!-- Ajustes -->
-  <dialog id="dialogo-ajustes">
+  <dialog id="dialogo-ajustes" class="mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2>Ajustes</h2>
       <div class="ajustes-seccion">
@@ -153,6 +159,15 @@
           <button type="button" data-tema="oscuro">Oscuro</button>
           <button type="button" data-tema="negro">Negro</button>
         </div>
+      </div>
+      <div class="ajustes-seccion" id="fila-tono" hidden>
+        <h3>Tono <span class="sutil">(de Sobrio, en todas tus apps)</span></h3>
+        <div id="opciones-tono"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Movimiento</h3>
+        <div id="opciones-movimiento"></div>
+        <p class="ap-ayuda">Suave deja solo fundidos. Apagado quita todo el movimiento en todas tus apps de este equipo.</p>
       </div>
       <div class="ajustes-seccion">
         <h3>Portada del documento</h3>
@@ -192,7 +207,7 @@
     </div>
     <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
   </dialog>
-  <dialog id="dialogo-conectar">
+  <dialog id="dialogo-conectar" class="mv-dialogo">
     <form method="dialog" id="form-conectar">
       <div class="dialogo-cuerpo">
         <h2>Conectar con GitHub</h2>
@@ -211,7 +226,7 @@
       </div>
     </form>
   </dialog>
-  <dialog id="dialogo-desbloquear">
+  <dialog id="dialogo-desbloquear" class="mv-dialogo">
     <form method="dialog" id="form-desbloquear">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
@@ -228,6 +243,7 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=0.1.0"></script>
+  <button class="mv-arriba" type="button" aria-label="Volver arriba">↑</button>
+  <script type="module" src="js/app.js?v=0.2.0"></script>
 </body>
 </html>

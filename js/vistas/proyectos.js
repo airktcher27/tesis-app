@@ -32,12 +32,12 @@ function pintarLista() {
   lista.innerHTML = ps.map((p) => {
     const total = seccionesDe(p).reduce((n, s) => n + palabras(s.md), 0);
     return `<div class="proyecto-fila${p.id === activo ? " activo" : ""}">
-      <button type="button" class="proyecto-elegir" data-proyecto="${p.id}">
+      <button type="button" class="proyecto-elegir mv-vivo" data-proyecto="${p.id}">
         <b>${escapar(p.titulo)}</b>
         <small>${escapar(NOMBRES_TIPO[p.tipo] || p.tipo)} · ${total.toLocaleString("es-CO")} palabras · ${fuentesDe(p).length} fuentes · ${escapar(fechaCorta(p.actualizado))}</small>
       </button>
-      <button type="button" class="boton boton-icono chico" data-renombrar="${p.id}" title="Renombrar" aria-label="Renombrar">✎</button>
-      <button type="button" class="boton boton-icono chico peligro" data-borrar-proyecto="${p.id}" title="Borrar" aria-label="Borrar">✕</button>
+      <button type="button" class="boton boton-icono chico mv-presiona" data-renombrar="${p.id}" title="Renombrar" aria-label="Renombrar">✎</button>
+      <button type="button" class="boton boton-icono chico peligro mv-presiona" data-borrar-proyecto="${p.id}" title="Borrar" aria-label="Borrar">✕</button>
     </div>`;
   }).join("");
 }

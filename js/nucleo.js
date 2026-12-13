@@ -1,6 +1,6 @@
 // Núcleo de Tesis: estado compartido, ganchos entre módulos y utilidades.
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 export const ESQUEMA = 1;
 
 // datos: lo que se sincroniza con tesis-datos (proyectos, secciones, comentarios, búsquedas).

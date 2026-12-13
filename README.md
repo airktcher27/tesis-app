@@ -1,6 +1,6 @@
 # Tesis
 
-**Versión 0.1.0** · De la idea al borrador, con citas reales.
+**Versión 0.2.0** · De la idea al borrador, con citas reales.
 
 Una app web para trabajos largos (tesis, monografía, revisión, informe de investigación). Todo queda cifrado en tu propio
 repo privado de GitHub, igual que tus otras apps. Las fuentes viven en **Biblioteca** (pestaña Referencias), así que una

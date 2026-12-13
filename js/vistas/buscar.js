@@ -42,7 +42,7 @@ function tarjeta(x, i, p) {
   const decision = enProyecto ? `<span class="insignia bien">✓ En el proyecto</span>`
     : v ? `<span class="insignia ${v.decision === "incluir" ? "bien" : v.decision === "quizas" ? "cuidado" : ""}">${v.decision === "incluir" ? "✓ Incluida" : v.decision === "quizas" ? "Quizás" : `Descartada${v.motivo ? `: ${escapar(v.motivo)}` : ""}`}</span>`
     : "";
-  return `<article class="resultado" data-i="${i}">
+  return `<article class="resultado mv-aparece" data-i="${i}">
     <h3>${enlace ? `<a href="${escapar(enlace)}" target="_blank" rel="noopener">${escapar(x.titulo)}</a>` : escapar(x.titulo)}</h3>
     <p class="resultado-meta">${escapar(autores || "Sin autores")} · ${escapar(x.anio || "s. f.")}${x.revista ? ` · <i>${escapar(x.revista)}</i>` : ""}${x.tipoEstudio ? ` · ${escapar(x.tipoEstudio)}` : ""}</p>
     ${x.resumen ? `<details class="resumen"><summary>Resumen</summary><p>${escapar(x.resumen)}</p></details>` : `<p class="ayuda-chica">Sin resumen en la base.</p>`}
@@ -112,7 +112,7 @@ export function pintarBuscar() {
     <div class="lista-resultados">${r.fuente === fuente ? r.resultados.map((x, i) => tarjeta(x, i, p)).join("") : ""}</div>
     ${hayMas ? `<div class="botones-fila centrado"><button type="button" class="boton" data-buscar="mas" ${r.cargando ? "disabled" : ""}>Ver ${POR_PAGINA} más</button></div>` : ""}
     ${quizas.length ? `<h2 class="titulo-seccion">Quizás <span class="contador">${quizas.length}</span></h2>
-      <div class="lista-quizas">${quizas.map(({ v }) => `<div class="fila-quizas" data-quizas="${escapar(v.id)}"><div><b>${escapar(v.titulo)}</b><small>${escapar([v.datos.autores?.[0]?.apellido, v.datos.anio].filter(Boolean).join(", "))}</small></div>
+      <div class="lista-quizas">${quizas.map(({ v }) => `<div class="fila-quizas mv-aparece" data-quizas="${escapar(v.id)}"><div><b>${escapar(v.titulo)}</b><small>${escapar([v.datos.autores?.[0]?.apellido, v.datos.anio].filter(Boolean).join(", "))}</small></div>
         <button type="button" class="boton chico primario" data-quizas-decidir="incluir">Incluir</button><button type="button" class="boton chico" data-quizas-decidir="descartar">Descartar</button></div>`).join("")}</div>` : ""}
     <h2 class="titulo-seccion">Registro de búsquedas</h2>
     ${registro(p)}`;

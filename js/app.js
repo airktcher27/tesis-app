@@ -30,6 +30,9 @@ const ESTILOS = [
     letra: "Montserrat, Nunito, sans-serif", peso: 800,
     fuentes: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800" },
 ];
+// Sobrio (base común "diseno-apps"): su letra va dentro de la app, por eso fuentes: null.
+if (window.Apariencia) ESTILOS.push(window.Apariencia.ESTILO_SOBRIO);
+const Mv = () => window.Movimiento || null;
 function estiloCompartido() {
   try { const e = localStorage.getItem("apps:estilo"); if (ESTILOS.some((x) => x.id === e)) return e; } catch {}
   return "sereno";
@@ -131,9 +134,13 @@ function aplicarApariencia() {
   raiz.dataset.estilo = estilo.id;
   raiz.dataset.modo = modo;
   raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-  const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
   const enlace = $("#fuentes-estilo");
-  if (enlace && enlace.href !== href) enlace.href = href;
+  if (enlace) {
+    if (estilo.fuentes) {
+      const href = `https://fonts.googleapis.com/css2?${estilo.fuentes}&display=swap`;
+      if (enlace.href !== href) enlace.href = href;
+    } else enlace.removeAttribute("href");
+  }
   const fondo = getComputedStyle(raiz).getPropertyValue("--bg").trim() || "#1a1d18";
   $('meta[name="theme-color"]').setAttribute("content", fondo);
   try {
@@ -142,6 +149,8 @@ function aplicarApariencia() {
   } catch {}
 }
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => estado.datos && aplicarApariencia());
+// Cambió el tono de Sobrio (aquí o en otra app): actualiza el color de la barra del navegador.
+document.addEventListener("apariencia:cambio", () => estado.datos && aplicarApariencia());
 
 // ---------- pestañas ----------
 const VISTAS = ["idea", "buscar", "fuentes", "borrador", "revision"];
@@ -151,14 +160,19 @@ const vistaDeHash = () => {
 };
 let vista = vistaDeHash() || preferencia("vista", "idea");
 
+let entrando = true; // la próxima pintada es una vista recién abierta: sus tarjetas entran escalonadas
 function cambiarVista(nueva) {
   if (!VISTAS.includes(nueva)) return;
   const cambio = nueva !== vista;
+  const atras = VISTAS.indexOf(nueva) < VISTAS.indexOf(vista);
   vista = nueva;
   guardarPreferencia("vista", vista);
   if (location.hash.split("/")[0] !== `#${vista}`) history.replaceState(null, "", `#${vista}`);
-  pintar();
-  if (cambio) window.scrollTo(0, 0);
+  if (!cambio) { pintar(); return; }
+  entrando = true;
+  const hacer = () => { pintar(); window.scrollTo(0, 0); };
+  if (Mv()) Mv().transicion(hacer, atras ? { direccion: "atras" } : undefined);
+  else hacer();
 }
 window.addEventListener("hashchange", () => {
   const sec = location.hash.match(/^#borrador\/(.+)$/);
@@ -182,6 +196,20 @@ function pintar() {
   else if (vista === "fuentes") pintarFuentes();
   else if (vista === "borrador") pintarBorrador();
   else pintarRevision();
+  const raiz = $(`#vista-${vista}`);
+  marcarMovimiento(raiz);
+  if (entrando) {
+    entrando = false;
+    // Solo la vista recién abierta entra escalonada; lo que se repinta después no se vuelve a mover.
+    const piezas = [...raiz.querySelectorAll(":scope > .cabeza, :scope > .cifras, :scope > .tarjeta, :scope > .rejilla-idea > .tarjeta, :scope > .borrador > *, :scope > .vacio-grande")].slice(0, 8);
+    piezas.forEach((el, i) => { el.classList.add("mv-entra"); el.style.setProperty("--i", String(i)); });
+  }
+}
+
+// Clases de movimiento que van en piezas repetidas (botones que se hunden al presionar).
+function marcarMovimiento(base = document) {
+  base.querySelectorAll(".boton:not(.mv-presiona), .chip:not(.estatico):not(.mv-presiona), .segmentado button:not(.mv-presiona)")
+    .forEach((b) => b.classList.add("mv-presiona"));
 }
 
 // ---------- estado de sincronización ----------
@@ -201,17 +229,20 @@ function pintarEstadoSync(e, mensaje) {
   $(".texto", b).textContent = TEXTO_SYNC[e] || e;
   b.title = mensaje || TEXTO_SYNC[e] || "";
   const avisos = $("#avisos");
+  let html = "";
   if (e === ESTADOS.ERROR) {
-    avisos.innerHTML = `<div class="aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)} Tus cambios siguen guardados en este dispositivo.</p>
+    html = `<div class="aviso mv-aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)} Tus cambios siguen guardados en este dispositivo.</p>
       <button class="boton" data-accion-app="reintentar">Reintentar</button></div>`;
   } else if (e === ESTADOS.BLOQUEADO) {
-    avisos.innerHTML = `<div class="aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
+    html = `<div class="aviso mv-aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
       <button class="boton primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
   } else if (e === ESTADOS.SIN_CONFIGURAR && !preferencia("aviso-sync-oculto", false)) {
-    avisos.innerHTML = `<div class="aviso"><p>Conecta tu repo privado de GitHub (tesis-datos) para tener tus proyectos en el PC y el celular, y para que Claude pueda leerlos y dejarte comentarios.</p>
+    html = `<div class="aviso mv-aviso"><p>Conecta tu repo privado de GitHub (tesis-datos) para tener tus proyectos en el PC y el celular, y para que Claude pueda leerlos y dejarte comentarios.</p>
       <button class="boton primario" data-accion-app="conectar">Conectar</button>
       <button class="boton fantasma" data-accion-app="ocultar-aviso-sync">Después</button></div>`;
-  } else avisos.innerHTML = "";
+  }
+  // Solo se repinta si cambió: así el aviso no vuelve a entrar cada vez que se revisa el estado.
+  if (avisos.dataset.html !== html) { avisos.dataset.html = html; avisos.innerHTML = html; marcarMovimiento(avisos); }
   if ($("#dialogo-ajustes").open) pintarAjustesSync();
 }
 
@@ -220,12 +251,12 @@ let temporizadorToast;
 function mostrarToast(texto) {
   document.querySelector(".toast")?.remove();
   const t = document.createElement("div");
-  t.className = "toast";
+  t.className = "toast mv-aviso";
   t.setAttribute("role", "status");
   t.textContent = texto;
   (document.querySelector("dialog[open]") || document.body).append(t);
   clearTimeout(temporizadorToast);
-  temporizadorToast = setTimeout(() => t.remove(), 3800);
+  temporizadorToast = setTimeout(() => (Mv() ? Mv().quitar(t) : t.remove()), 3800);
 }
 
 ganchos.guardar = guardar;
@@ -248,7 +279,13 @@ document.addEventListener("click", (e) => {
       case "olvidar-clave":
         if (confirm("¿Olvidar la contraseña en este dispositivo? Se pedirá otra vez al sincronizar.")) sync.olvidarContrasena();
         break;
-      case "ocultar-aviso-sync": guardarPreferencia("aviso-sync-oculto", true); $("#avisos").innerHTML = ""; break;
+      case "ocultar-aviso-sync": {
+        guardarPreferencia("aviso-sync-oculto", true);
+        const a = $("#avisos .aviso");
+        $("#avisos").dataset.html = "";
+        if (a && Mv()) Mv().quitar(a); else $("#avisos").innerHTML = "";
+        break;
+      }
       case "desconectar":
         if (confirm("¿Desconectar este dispositivo de GitHub? Los datos siguen aquí y en GitHub; solo deja de sincronizar.")) sync.desconectar();
         break;
@@ -282,6 +319,7 @@ function abrirAjustes() {
   $("#correo-academico").value = correoAcademico();
   $("#clave-ncbi").value = preferencia("ncbi", "");
   pintarOtrasApps();
+  marcarMovimiento($("#dialogo-ajustes"));
   $("#dialogo-ajustes").showModal();
 }
 
@@ -291,21 +329,33 @@ function pintarAjustesApariencia() {
   $("#opciones-estilo").innerHTML = ESTILOS.map((x) => `<button type="button" class="estilo-opcion" data-estilo="${x.id}" aria-pressed="${x.id === a.estilo}">
     <span class="mini" style="background:${x.muestra[0]}" aria-hidden="true"><i style="background:${x.muestra[1]}"></i><i style="background:${x.muestra[2]}"></i><i style="background:${x.muestra[3]}"></i></span>
     <span class="nombre-estilo" style="font-family:${x.letra};font-weight:${x.peso}">${x.nombre}</span></button>`).join("");
+  marcarMovimiento($("#opciones-estilo"));
+  const ap = window.Apariencia;
+  $("#fila-tono").hidden = !ap || a.estilo !== "sobrio";
+  if (ap) {
+    if (a.estilo === "sobrio") ap.pintarTonos($("#opciones-tono"));
+    ap.pintarMovimiento($("#opciones-movimiento"));
+  }
+}
+// El color nuevo se extiende desde el botón que tocaste (si el movimiento está en Completo).
+function conCambioDeTema(evento, cambio) {
+  if (Mv()) Mv().cambiarTema(evento, cambio); else cambio();
 }
 
 $("#opciones-tema").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tema]");
   if (!b) return;
   try { localStorage.setItem(K_TEMA, b.dataset.tema); } catch {}
-  aplicarApariencia();
+  conCambioDeTema(e, aplicarApariencia);
   pintarAjustesApariencia();
 });
 $("#opciones-estilo").addEventListener("click", (e) => {
   const b = e.target.closest("[data-estilo]");
   if (!b) return;
   estado.datos.ajustes.estilo = b.dataset.estilo;
-  aplicarApariencia();
+  conCambioDeTema(e, aplicarApariencia);
   pintarAjustesApariencia();
+  $(`#opciones-estilo [data-estilo="${b.dataset.estilo}"]`)?.focus();
   guardar();
 });
 $("#form-portada").addEventListener("change", (e) => {
@@ -466,6 +516,7 @@ const secInicial = location.hash.match(/^#borrador\/(.+)$/);
 if (secInicial) vista = "borrador";
 else history.replaceState(null, "", `#${vista}`);
 pintar();
+marcarMovimiento(document);
 listo = true;
 pintarEstadoSync(sync.estado, sync.mensaje);
 if (secInicial) irASeccion(decodeURIComponent(secInicial[1]));

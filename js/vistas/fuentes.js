@@ -24,7 +24,7 @@ function tarjeta(r) {
   const llena = Math.round(matrizLlena(r) * 4);
   const prop = propuestas(r);
   const resumen = [m.diseno, m.muestra && `n = ${String(m.muestra).replace(/^n\s*=\s*/i, "")}`, m.pais].filter(Boolean).join(" · ");
-  return `<article class="ref" data-ref="${escapar(r.id)}">
+  return `<article class="ref mv-aparece" data-ref="${escapar(r.id)}">
     <p class="ref-apa">${apaHTML(r)}</p>
     ${resumen || m.hallazgo ? `<p class="fuente-matriz">${resumen ? `<span>${escapar(resumen)}</span>` : ""}${m.hallazgo ? `<span class="hallazgo">${escapar(m.hallazgo)}</span>` : ""}</p>` : ""}
     ${prop.length ? `<div class="propuesta"><b>Claude propone para la matriz:</b><ul>${prop.map(([k, v]) => `<li><span>${escapar(MATRIZ.find(([c]) => c === k)?.[1] || k)}:</span> ${escapar(k === "relevancia" ? RELEVANCIA[v] || v : v)}</li>`).join("")}</ul>

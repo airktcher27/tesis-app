@@ -38,7 +38,7 @@ export function pintarRevision() {
     </div>
     ${estado.biblioteca.estado === "sin-app" ? `<div class="aviso alerta"><p>No puedo comprobar tus citas: abre tu Biblioteca una vez en este dispositivo.</p></div>` : ""}
     ${grupos.length ? grupos.map(([t, l]) => `<h2 class="titulo-seccion">${NOMBRES[t]} <span class="contador">${l.length}</span></h2>
-      <div class="lista-avisos">${l.map((a) => `<div class="aviso-revision" data-tipo="${t}">
+      <div class="lista-avisos">${l.map((a) => `<div class="aviso-revision mv-aparece" data-tipo="${t}">
         <div><p>${escapar(a.texto)}</p>${a.detalle ? `<small>${escapar(a.detalle)}</small>` : ""}</div>
         ${a.seccion ? `<button type="button" class="boton chico" data-ir-seccion="${escapar(a.seccion)}">${escapar(a.nombreSeccion || "Ir")}</button>` : ""}
       </div>`).join("")}</div>`).join("")
